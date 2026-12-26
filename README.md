@@ -1,5 +1,7 @@
 # Ringfall
 
+**[Play it now in your browser](https://fanzhu1998.github.io/Ringfall/)**, on a phone or a computer. Nothing to install.
+
 A 3D spaceship shooter that runs in the browser, on phones and desktops. You fly low over the rings of a giant planet: thread the striped gates, dodge the ice, and fight whatever comes for you.
 
 ![The ship firing its beams over pink and violet rings, with a wingman alongside](docs/hero.jpg)
@@ -11,7 +13,7 @@ A 3D spaceship shooter that runs in the browser, on phones and desktops. You fly
   <img src="docs/boss.jpg" width="24%" alt="The Harvester, the boss, with its three claws">
 </p>
 
-## Play
+## Run it yourself
 
 ```sh
 git clone https://github.com/FanZhu1998/Ringfall.git
