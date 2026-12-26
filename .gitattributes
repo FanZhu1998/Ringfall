@@ -1,0 +1,6 @@
+# keep line endings the same everywhere, so the build gives the same page on every machine
+* text=auto eol=lf
+*.mp3 binary
+*.jpg binary
+# built from src/
+index.html linguist-generated=true

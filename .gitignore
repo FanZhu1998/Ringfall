@@ -1,0 +1,8 @@
+# made on the way to the mp3s
+audio/**/*.so
+audio/**/*.wav
+audio/**/table.json
+audio/effects/wav/
+audio/music/work/
+__pycache__/
+.DS_Store
