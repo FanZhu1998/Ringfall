@@ -126,6 +126,7 @@ function strike(m, T) {
 }
 
 /* ----- the nuke ----- */
+const NUKED = [hex('#bfe4ff'), hex('#7fb8ff'), hex('#a873ff'), hex('#ff8a4a')]; // its colours, from the hottest to the coolest
 function dropNuke() {
   if (G.mode !== 'fly' || G.warp) return; if (P.nuke < 1 || blast) return S.sputter();
   P.nuke = 0; const [x, y] = aboard(0, .67); blast = { t: -.5, x0: x, y0: y, x, y, z: 0, R: 0, count: 0, tally: 0, seed: rand(), smoke: trail(1.1, .12, 1.1, .95, RGB.gold, RGB.smoke) }; S.nukeArm(); jolt(.2);
@@ -141,23 +142,23 @@ function stepNuke(dt, world) {
   }
   if (was < 0) {
     b.smoke.on = false; b.y = FLOOR + 9; G.slow = .14; flash('cream', .75, 190); jolt(1.1); S.nuke(); buzz(420, 24, 110, 26, 80, 30, 60, 36, 44);
-    for (let i = 0; i < 110; i++) { const a = rand(TAU), u = Math.acos(rand(-.25, 1)), v = rand(50, 150); sparks.push({ x: b.x, y: b.y, z: b.z, vx: Math.cos(a) * Math.sin(u) * v, vy: Math.cos(u) * v, vz: Math.sin(a) * Math.sin(u) * v, life: rand(.7, 2), max: 2, c: i % 3 ? RGB.gold : RGB.cream, fat: rand(.16, .4) }); }
+    for (let i = 0; i < 150; i++) { const a = rand(TAU), u = Math.acos(rand(-1, 1)), v = rand(45, 95) * (i % 5 ? 1 : 2.1); sparks.push({ x: b.x, y: b.y, z: b.z, vx: Math.cos(a) * Math.sin(u) * v, vy: Math.cos(u) * v, vz: Math.sin(a) * Math.sin(u) * v, life: rand(.7, 2.2), max: 2.2, c: NUKED[i % 4], fat: rand(.14, .42), hot: i % 4 > 1 }); } // what's left of the warhead, flying off the same way in every direction
   }
   b.z = Math.min(-78, b.z + world * dt * .24); b.R = 10 + 380 * (1 - (1 - Math.min(1, b.t / 1.7)) ** 2.4); if (b.hit === undefined) jolt(.3 + .5 * Math.exp(-b.t * 6));
-  const far = o => Math.hypot(o.x - b.x, o.y - b.y, o.z - b.z), m = chainMult(), show = o => o.z < 6 && rand() < (o.z > -150 ? .8 : .3), away = (o, d, v) => [(o.x - b.x) / d * v, (o.y - b.y) / d * v + 6, (o.z - b.z) / d * v];
+  const far = o => Math.hypot(o.x - b.x, o.y - b.y, o.z - b.z), m = chainMult(), show = o => o.z < 6 && rand() < (o.z > -150 ? .8 : .3), away = (o, d, v) => [(o.x - b.x) / d * v, (o.y - b.y) / d * v, (o.z - b.z) / d * v];
   if (b.hit === undefined && b.R > Math.hypot(P.x - b.x, P.y - b.y, b.z)) { // the front reaches the ship
     b.hit = b.t; jolt(1.1); shieldUp(0, .7); S.nukeWave(); buzz(240, 24, 130, 34, 90, 44, 70, 60, 46, 80, 30, 110, 18); if (!calm) $('hud').animate([[0, 0, 0], [9, -7, .9], [-8, 6, -.8], [6, 4, .5], [-4, -3, -.3], [2, 1, .1], [0, 0, 0]].map(([x, y, r]) => ({ transform: `translate(${x}px,${y}px) rotate(${r}deg)` })), { duration: 620 });
-    for (let i = 0; i < 70 && sparks.length < 420; i++) { const a = rand(TAU), r = rand(2, 16); sparks.push({ x: P.x + Math.cos(a) * r, y: Math.max(FLOOR, P.y + Math.sin(a) * r), z: rand(-70, -8), vx: Math.cos(a) * 12, vy: Math.sin(a) * 9, vz: rand(90, 190), life: rand(.3, .8), max: .8, c: i % 3 ? RGB.smoke : RGB.gold, fat: rand(.05, .16) }); }
+    for (let i = 0; i < 70 && sparks.length < 420; i++) { const a = rand(TAU), r = rand(2, 16); sparks.push({ x: P.x + Math.cos(a) * r, y: Math.max(FLOOR, P.y + Math.sin(a) * r), z: rand(-70, -8), vx: Math.cos(a) * 12, vy: Math.sin(a) * 9, vz: rand(90, 190), life: rand(.3, .8), max: .8, c: NUKED[i % 3], fat: rand(.05, .16) }); }
   }
   if (b.t < 1.7) {
     P.safe = Math.max(P.safe, .1);
     for (const o of rocks) if (!o.dead) { const d = far(o); if (d - o.r > b.R + 16) continue; o.flash = 1; if (d - o.r > b.R) continue; // white hot, then gone
-      o.dead = 1; if (show(o)) burst(o.x, o.y, o.z, Math.min(2.6, o.r), RGB.gold, true, away(o, d, 75)); S.shatter(o.kind + 1, sideOf(o.x), nearOf(o.z)); if (!o.decor) { b.count++; b.tally += [25, 60, 200][o.kind] * m; } }
-    for (const f of foes) if (!f.dead) { const d = far(f); if (d - f.r > b.R) continue; if (KIN[f.type].boss) { if (f.struck !== b) { f.struck = b; hitFoe(f, 80 + 40 * G.sector, 'nuke'); } continue; } f.dead = 1; burst(f.x, f.y, f.z, 2, RGB.coral, true, away(f, d, 60)); S.foeDown(sideOf(f.x), nearOf(f.z)); b.count++; b.tally += KIN[f.type].points * m; if (f.flight) f.flight.left--; spill(f); }
+      o.dead = 1; if (show(o)) burst(o.x, o.y, o.z, Math.min(2.2, o.r), rand() < .5 ? RGB.plasma : RGB.volt, true, away(o, d, 42)); S.shatter(o.kind + 1, sideOf(o.x), nearOf(o.z)); if (!o.decor) { b.count++; b.tally += [25, 60, 200][o.kind] * m; } }
+    for (const f of foes) if (!f.dead) { const d = far(f); if (d - f.r > b.R) continue; if (KIN[f.type].boss) { if (f.struck !== b) { f.struck = b; hitFoe(f, 80 + 40 * G.sector, 'nuke'); } continue; } f.dead = 1; burst(f.x, f.y, f.z, 2, RGB.coral, true, away(f, d, 38)); S.foeDown(sideOf(f.x), nearOf(f.z)); b.count++; b.tally += KIN[f.type].points * m; if (f.flight) f.flight.left--; spill(f); }
     for (const q of bolts) if (far(q) < b.R) q.dead = 1;
   } else if (!b.told) { b.told = true; G.score += b.tally; G.stats.kills += b.count; if (b.count) say(`${b.count} destroyed`, `+${b.tally.toLocaleString()}`, 1900); }
-  // embers drift down for a while
-  if (b.t > .5 && b.t < 3.6) for (b.ash = (b.ash || 0) + dt * 60; b.ash > 1; b.ash--) if (sparks.length < 330) sparks.push({ x: rand(-1, 1) * view.w * 2, y: rand(FLOOR, view.top + 8), z: rand(-140, -30), vx: rand(-3, 3), vy: rand(-5, 2), vz: 0, life: rand(.8, 1.9), max: 1.9, c: rand() < .5 ? RGB.gold : RGB.coral, fat: rand(.04, .1) });
+  // embers drift outwards for a while. Nothing falls: there's no down here
+  if (b.t > .5 && b.t < 3.8) for (b.ash = (b.ash || 0) + dt * 60; b.ash > 1; b.ash--) if (sparks.length < 330) { const x = rand(-1, 1) * view.w * 2, y = rand(FLOOR, view.top + 8), z = rand(-140, -30), d = Math.hypot(x - b.x, y - b.y, z - b.z) || 1, v = rand(5, 16); sparks.push({ x, y, z, vx: (x - b.x) / d * v, vy: (y - b.y) / d * v, vz: (z - b.z) / d * v, life: rand(.8, 1.9), max: 1.9, c: NUKED[Math.random() * 4 | 0], fat: rand(.04, .1) }); }
   if (b.t > 4.6) { blast = null; nova.rest(); }
 }
 const blasting = () => blast && blast.t < 1.7; // while the wave is still doing damage
