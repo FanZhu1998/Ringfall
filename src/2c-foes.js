@@ -51,7 +51,7 @@ const clawGeo = (() => { // one of its three arms' ends: an eye inside a grab
 })();
 const boss = new THREE.Group(); boss.visible = false; boss.size = 1.75; boss.scale.setScalar(boss.size); scene.add(boss);
 {
-  const skin = boss.skin = solid(.22), piece = (parts, to = boss) => { const m = new THREE.Mesh(fuse(parts), skin); m.frustumCulled = false; to.add(m); return m; }, spin = (g, i, n, off = 0) => g.rotateZ((i + off) * TAU / n); skin.uniforms.uFog.value.set(200, 460);
+  const skin = boss.skin = solid('PLATE', { rough: .40, metal: .95, relief: 1.8, tile: .085 }), piece = (parts, to = boss) => { const m = new THREE.Mesh(fuse(parts), skin); m.frustumCulled = false; to.add(m); return m; }, spin = (g, i, n, off = 0) => g.rotateZ((i + off) * TAU / n); skin.uniforms.uFog.value.set(200, 460);
   const hub = [[tube(-5, 1.6, 4.1, 4.7, 0, 0, 12), SLATE], [tube(1.6, 2.4, 4.9, 4.9, 0, 0, 24), ORANGE], [tube(2.38, 2.44, 3.9, 3.9, 0, 0, 24), '#10191a'], [tube(-7, -5, 2.6, 3.6, 0, 0, 12), INK], [tube(-7.1, -6.98, 2.1, 2.1, 0, 0, 12), '#ff7a3a', 1], [box(4.6, 2.6, 3.6, 0, 5.2, -2.6), BONE], [box(4.7, .5, .2, 0, 5.5, -.75), AMBER, 1], [box(3, 1.4, 2.4, 0, 7, -3), RUST], [box(.2, 4, .2, 1, 9.4, -3), INK], [ball(.3, 1, 11.4, -3), LAMP, 1], [tube(-3.4, .4, .9, .9, 0, -5.2, 10), RUST]];
   for (let i = 0; i < 16; i++) hub.push([spin(box(.95, .9, 1, 0, 5.1, 2.0), i, 16), i % 2 ? INK : BONE]); // teeth round the rim
   for (let i = 0; i < 12; i++) hub.push([spin(box(.7, .12, 3.4, 0, 4.42, -1.8), i, 12, .5), i % 3 ? INK : ORANGE]);

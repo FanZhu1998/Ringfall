@@ -592,23 +592,24 @@ class Synth {
 /* The page's handle on all of that. S.laser(1) and so on do nothing until the
    first tap has unlocked audio, or while sound is switched off. */
 const audio = {
-  ctx: null, synth: null, grace: 0, reels: () => Object.keys(reels),
+  ctx: null, synth: null, grace: 0, woken: false, reels: () => Object.keys(reels),
+  /* setting up takes a moment, so it's done while the page loads and not on your first tap. Until that tap it makes no sound */
+  prepare() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (this.ctx || !AC) return;
+    try {
+      this.ctx = new AC({ latencyHint: 'interactive' }); if (this.ctx.state === 'running') this.ctx.suspend();
+      this.synth = new Synth(this.ctx);
+      this.apply();
+      setInterval(() => { if (this.live() && settings.music) this.synth.schedule(); }, 40);
+    } catch { this.ctx = this.synth = null; }
+  },
   wake() {
-    if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* only on newer iPhones: play even with the silent switch on */ }
-      try {
-        this.ctx = new AC({ latencyHint: 'interactive' });
-        this.synth = new Synth(this.ctx);
-        this.apply();
-        setInterval(() => { if (this.live() && settings.music) this.synth.schedule(); }, 40);
-      } catch { this.ctx = this.synth = null; return; }
-    }
-    if (this.ctx.state !== 'running') { this.grace = performance.now() + 800; this.ctx.resume().catch(() => {}); }
+    this.prepare(); if (!this.ctx) return;
+    if (!this.woken) try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* only on newer iPhones: play even with the silent switch on */ }
+    if (this.ctx.state !== 'running' || !this.woken) { this.grace = performance.now() + 800; this.ctx.resume().catch(() => {}); } this.woken = true;
   },
   // just after a wake-up call sounds are queued, and play the moment the audio clock starts
-  live() { return !!this.synth && (this.ctx.state === 'running' || performance.now() < this.grace); },
+  live() { return this.woken && !!this.synth && (this.ctx.state === 'running' || performance.now() < this.grace); },
   apply() {
     if (!this.synth) return;
     const t = this.ctx.currentTime;

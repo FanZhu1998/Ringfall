@@ -81,6 +81,7 @@ function openSector(n, clear) {
   Object.assign(G, { aid: 16, sector: n, script: script(n), laid: G.travel + (clear ? 190 : 150), decor: G.travel + 60, from: G.travel, jumpAt: 0, easy: 0, boss: null, bossDue: false, fill: 0, path: [rand(TAU), rand(TAU), rand(TAU), rand(TAU)] });
   const run = k => k * (40 + n * 1.5) + 24, long = { trail: o => run(o.n || 7), field: o => (o.len || 240) + 20, wall: () => 80, tunnel: o => (o.len || 360) + 40, mines: o => (o.len || 200) + 30, darts: () => 110, guns: () => 250, stingers: () => 210, lancers: () => 240, layer: () => run(5), bastion: () => run(6), hive: () => run(6), drop: () => 50, pods: () => 60, boss: () => 60 };
   G.length = G.script.reduce((sum, [k, o = {}]) => sum + long[k](o), 210);
+  if (clear || !U.uRing.value) newRings(); // unseen: behind the flash of the jump
   if (n === 1 || !clear) G.path = [0, 0, 0, 0].map(() => rand(-.4, .4));
   if (G.mode !== 'title') sceneryAt = { s: G.travel + rand(500, 900), kind: n % 2 ? 'hulk' : 'moon', side: rand() < .5 ? -1 : 1 };
 }

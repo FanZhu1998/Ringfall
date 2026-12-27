@@ -90,7 +90,7 @@ function salvo() {
 function loose() {
   P.pending--; if (G.mode !== 'fly' || G.warp) return;
   const r = rack(), s = P.pending % 2 ? -1 : 1, [x, y] = aboard((1.45 + (P.pending >> 1) % 3 * .3) * s, .15);
-  missiles.push({ x, y, z: .4, vx: P.vx * .5 + s * rand(9, 17), vy: P.vy * .5 + rand(4, 14), vz: -10, t: 0, spin: rand(TAU), swirl: rand(TAU), target: null, hit: r.hit, blast: r.blast, look: r.look, size: 2.3 + r.look * .35, split: r.split || 0, smoke: trail(.95, .05 + r.look * .02, .5 + r.look * .12, .85, FUMES[r.look], RGB.smoke) });
+  missiles.push({ x, y, z: .4, vx: P.vx * .3 + s * rand(9, 17), vy: P.vy * .3 + rand(4, 14), vz: -10, t: 0, spin: rand(TAU), swirl: rand(TAU), target: null, hit: r.hit, blast: r.blast, look: r.look, size: 2.3 + r.look * .35, split: r.split || 0, smoke: trail(.95, .05 + r.look * .02, .5 + r.look * .12, .85, FUMES[r.look], RGB.smoke) });
   light(x, y, .6, 1.8, FUMES[r.look], .14); jolt(.1); S.missile(s * .55);
 }
 /* the most dangerous thing ahead that hasn't already got enough missiles on it */
@@ -173,7 +173,7 @@ const hurry = v => { if (P.nuke < 1 && !blasting()) P.nuke = Math.min(.999, P.nu
 function addWing() { const side = wings.some(w => w.side > 0) ? -1 : 1; wings.push({ side, x: P.x + side * 13, y: P.y + 5, z: 17, vx: 0, vy: 0, vz: 0, roll: 0, cool: .6, t: rand(9) }); }
 function stepWings(dt, flying) {
   for (const w of wings) {
-    w.t += dt; const a = P.spinT > 0 ? P.spin : 0, ox = w.side * 3.55, oy = .7 + Math.sin(w.t * 1.7) * .2, tx = clamp(P.x + ox * Math.cos(a) - oy * Math.sin(a) - P.vx * .05, -view.w - 2.2, view.w + 2.2), ty = P.y + ox * Math.sin(a) + oy * Math.cos(a), f = P.spinT > 0 ? 14 : 6.5;
+    w.t += dt; const a = P.spinT > 0 ? P.spin : 0, ox = w.side * 3.55, oy = .7 + Math.sin(w.t * 1.7) * .2, tx = clamp(P.x + ox * Math.cos(a) - oy * Math.sin(a) - P.vx * .03, -view.w - 2.2, view.w + 2.2), ty = P.y + ox * Math.sin(a) + oy * Math.cos(a), f = P.spinT > 0 ? 14 : 6.5;
     w.vx += (f * f * (tx - w.x) - 1.7 * f * w.vx) * dt; w.vy += (f * f * (ty - w.y) - 1.7 * f * w.vy) * dt; w.vz += (9 * (1.3 - P.boost * .6 - w.z) - 5 * w.vz) * dt; w.x += w.vx * dt; w.y += w.vy * dt; w.z += w.vz * dt; w.roll += (clamp(-w.vx * .06, -1.1, 1.1) + a - w.roll) * Math.min(1, dt * 10);
     if (!flying || G.warp || (w.cool -= dt) > 0 || w.z > 5) continue;
     let T = null, cost = 1e9; const look = (o, base, far) => { if (o.dead || o.sealed || o.z > -10 || o.z < far) return; const c = base - o.z * .1 + Math.hypot(o.x - w.x, o.y - w.y) * 1.2 + (o === G.lock ? 6 : 0); if (c < cost && Math.hypot(o.x - w.x, o.y - w.y) < 3 - o.z * .14) { cost = c; T = o; } }; for (const q of foes) look(q, q.wall ? 18 : 0, -150); for (const r of rocks) if (!r.decor) look(r, 14, -80); if (!T) { w.cool = .12; continue; }

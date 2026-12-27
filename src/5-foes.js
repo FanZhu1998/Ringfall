@@ -72,7 +72,7 @@ const eager = () => (G.sector === 1 ? 1.35 : 1.05 - .05 * Math.min(9, G.sector -
 const over = (f, stay) => f.t > stay || G.jumpAt && G.travel > G.jumpAt - 200; // time to go
 /* a shot aimed to arrive at x, y level with the ship. look: 0 ordinary, 1 small and quick, 2 big and slow */
 function shootAt(f, x, y, look = 0, dz = 2.4, from = f.type) { const vz = shotSpeed(look), z = f.z + dz, t = -z / vz; if (t < .12) return; bolts.push({ x: f.x, y: f.y, z, vx: (x - f.x) / t, vy: (y - f.y) / t, vz, t: 0, look, from, r: [.75, .6, 1.1][look] }); light(f.x, f.y, z, [3, 1.8, 4.5][look], RGB.red, .12); (look === 2 ? S.heavy : S.foeShot)(sideOf(f.x), nearOf(f.z)); }
-function foeFire(f, look = 0, spread = 0) { const t = -(f.z + 2.4) / shotSpeed(look); spread += .6 * G.ease; shootAt(f, P.x + P.vx * t * .35 + rand(-spread, spread), P.y + P.vy * t * .3 + rand(-spread, spread), look); }
+function foeFire(f, look = 0, spread = 0) { const t = -(f.z + 2.4) / shotSpeed(look); spread += .6 * G.ease; shootAt(f, P.x + P.vx * t * .2 + rand(-spread, spread), P.y + P.vy * t * .17 + rand(-spread, spread), look); }
 
 const BRAIN = {
   mine(f, dt) { f.z = G.travel - f.s; if (f.to !== undefined) f.y += (f.to - f.y) * Math.min(1, dt * 3); if (f.z > -13 && Math.hypot(f.x - P.x, f.y - P.y) < 3.4 && !f.fuse) f.fuse = .22; if (f.fuse && (f.fuse -= dt) <= 0) wreck(f, true); return f.z < 14; },
@@ -204,11 +204,10 @@ function showFoe(f, t) {
     case 'mite': H.mite.aim(f.x, f.y, f.z, 1.45, -f.vx, -f.vy, -f.vz, f.t * 5); glow(f.x, f.y, f.z, 1.15, 0, RGB.gold, .7); break;
     case 'claw': H.claw.put(f.x, f.y, f.z, 1.7, clamp((f.y - P.y) * .012, -.3, .3), clamp((P.x - f.x) * .012, -.3, .3), f.boss.turn * 1.6 + f.i, null, f.flash * .45); glow(f.x, f.y, f.z + 2.4, 2.4 + f.glow * 3.4, f.glow ? 2 : 0, RGB.red, .5 + .5 * f.glow); bar(5, 3); break;
     case 'boss': {
-      boss.visible = true; boss.position.set(f.x, f.y, f.z); boss.rotation.set(Math.sin(f.t * .5) * .05, Math.sin(f.t * .42) * -.12, Math.sin(f.t * .3) * .06 + (f.dying || 0) * .1); boss.flex(easeOut(f.open), f.claws.map(c => c.dead ? null : [c.lx, c.ly]), Math.min(.8, f.flash * (f.dying === undefined ? .28 : .9))); glow(f.x, f.y, f.z + 7, (3 + 4.4 * f.open) * (1 + .1 * Math.sin(t * 11)), 0, RGB.red, .4 + .5 * f.open); shadows.put(f.x, 0, f.z, 13, .4);
+      boss.visible = true; boss.position.set(f.x, f.y, f.z); boss.rotation.set(Math.sin(f.t * .5) * .05, Math.sin(f.t * .42) * -.12, Math.sin(f.t * .3) * .06 + (f.dying || 0) * .1); boss.flex(easeOut(f.open), f.claws.map(c => c.dead ? null : [c.lx, c.ly]), Math.min(.8, f.flash * (f.dying === undefined ? .28 : .9))); glow(f.x, f.y, f.z + 7, (3 + 4.4 * f.open) * (1 + .1 * Math.sin(t * 11)), 0, RGB.red, .4 + .5 * f.open);
       if (f.ray) { const r = f.ray, live = r.t > .95, k = live ? smooth(4.2, 3.9, r.t) : r.t / .95, z0 = f.z + 6.6, q = (14 - z0) / -z0, ex = f.x + (r.x - f.x) * q, ey = f.y + (r.y - f.y) * q; beams.put(f.x, f.y, z0, ex, ey, 14, ...RGB.red, live ? k : .3 + .4 * k, live ? 1.5 * k : .09, live ? 1 : .3); glow(r.x, r.y, -1, live ? 3.2 : 3.4 - k * 1.6, live ? 0 : 3, live ? RGB.coral : RGB.red, live ? .6 * k : .9); if (live) glow(f.x, f.y, z0, 9 * k, 2, RGB.coral, k); }
       if (f.dying !== undefined) glow(f.x, f.y, f.z + 8, 12 + f.dying * 13, 0, RGB.gold, .5 + .4 * Math.sin(t * 40)); return; }
   }
-  shadows.put(f.x, 0, f.z, f.r * 1.3, .3);
 }
 
 /* ----- damage ----- */
@@ -250,7 +249,7 @@ const CULPRIT = { ice: 'Ice', dart: 'A raider', gunner: 'A gunner', mine: 'A min
 function repel(x) { if (G.time - (P.rang || 0) < .2) return; P.rang = G.time; shieldUp(x - P.x, .3); S.deflect(sideOf(x)); jolt(.15); }
 /* the charge connects. Anything but the boss is scrap; the boss loses a big piece and is thrown back */
 function smash(f) {
-  const k = KIN[f.type], way = [(f.x - P.x) * 6 + P.vx * .4, (f.y - P.y) * 6 + 12, -70], big = Math.min(3, k.bang);
+  const k = KIN[f.type], way = [(f.x - P.x) * 6 + P.vx * .25, (f.y - P.y) * 6 + 12, -70], big = Math.min(3, k.bang);
   S.smash(sideOf(f.x)); light(f.x, f.y, -3, 2.4 + big * .7, RGB.cream, .1, 2); light(f.x, f.y, -3, 2 + big * .7, prism(G.time), .28, 1); // a short flash: it's right in front of you, so scrap does the talking
   for (let i = 0; i < 6 + big * 7 && shards.length < 150; i++) { const a = rand(TAU), v = rand(7, 24), q = rand(); shards.push({ x: f.x + Math.cos(a) * f.r * .5, y: f.y + Math.sin(a) * f.r * .5, z: rand(-5, -2), vx: Math.cos(a) * v + way[0], vy: Math.sin(a) * v + way[1] * .6, vz: rand(-95, -52), rx: rand(TAU), ry: rand(TAU), w: rand(4, 13), size: rand(.18, .34) * (1 + big * .45), life: rand(.8, 1.7), c: q < .4 ? RGB.dark : q < .7 ? RGB.smoke : q < .9 ? RGB.rust : RGB.gold }); }
   if (!k.boss) { if (f.type !== 'dart' && f.type !== 'mite' && f.type !== 'mine') { G.slow = Math.min(G.slow, .38); jolt(.6); buzz(45); } else jolt(.3); wreck(f); return; }

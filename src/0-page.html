@@ -12,7 +12,7 @@
 <meta property="og:image:height" content="800">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a3744'/%3E%3Cg transform='rotate(-20 16 16)' fill='none' stroke='%23ff5a34' stroke-width='2.6'%3E%3Cellipse cx='16' cy='16' rx='13.4' ry='4.2'/%3E%3Ccircle cx='16' cy='16' r='7.6' fill='%23f8b81a' stroke='none'/%3E%3Cpath d='M2.6 16a13.4 4.2 0 0 0 26.8 0'/%3E%3C/g%3E%3C/svg%3E">
-<meta name="claude:search" content="Ringfall is a 3D spaceship flying game for phone and desktop browsers. You steer a yellow courier ship low over the rings of a giant planet, fly through striped gates for a score chain, dodge ice, shoot raiders, launch homing missiles, drop a nuke that ends in a mushroom cloud, and boost through debris. Shoot supply pods open to upgrade: linked guns, tri-shot, plasma bolts, twin laser lances, hunter and cluster missiles, wingmen, spare nukes, overdrive and a chrome star that makes you invincible, so a boost smashes straight through enemies. Enemies include raiders, gunners, stingers, an armoured bastion, lancer snipers, minelayers, drone hives and a boss called the Harvester. Airbrushed teal, peach and coral skies like a 1970s science fiction paperback, with layered engine, laser, explosion and fly-by sounds. Arcade rail shooter, endless runner, space shooter.">
+<meta name="claude:search" content="Ringfall is a 3D spaceship flying game for phone and desktop browsers. You steer a yellow courier ship low over the rings of a giant planet, fly through striped gates for a score chain, dodge ice, shoot raiders, launch homing missiles, drop a nuke that ends in a mushroom cloud, and boost through debris. Shoot supply pods open to upgrade: linked guns, tri-shot, plasma bolts, twin laser lances, hunter and cluster missiles, wingmen, spare nukes, overdrive and a chrome star that makes you invincible, so a boost smashes straight through enemies. Enemies include raiders, gunners, stingers, an armoured bastion, lancer snipers, minelayers, drone hives and a boss called the Harvester. Cinematic teal, peach and coral skies like a 1970s science fiction paperback brought to life: planetary rings made of thousands of tumbling pieces of ice, with bands, gaps and starlight between them, sun shafts, glowing beams, brushed metal and explosions that light up everything around them, with layered engine, laser, explosion and fly-by sounds. Arcade rail shooter, endless runner, space shooter.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a3744">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +26,7 @@
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;background:#0a3744 linear-gradient(#0a3744,#36898c 42%,#f9d0a0 60%,#c6a983 74%,#6f8b86);color:var(--cream);font:500 17px/1.42 "Saira Semi Condensed","Arial Narrow",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas,#stage,#flash,#floats{position:absolute;inset:0;width:100%;height:100%}
-canvas{display:block}#flash{opacity:0;pointer-events:none}#floats{pointer-events:none;overflow:hidden}
+canvas{display:block;opacity:0;transition:opacity .7s}.drawn canvas{opacity:1}#flash{opacity:0;pointer-events:none}#floats{pointer-events:none;overflow:hidden}
 [hidden]{display:none!important}
 h1,h2,p,dl,dd,ul{margin:0;padding:0}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
@@ -131,7 +131,7 @@ claude-share{--claude-color:var(--cream);--claude-background:var(--plate);--clau
 #title .foot{pointer-events:auto;background:var(--plate);padding:18px 18px 16px;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);width:min(100%,460px)}
 .big{position:relative;display:block;width:100%;height:66px;background:var(--hull);color:var(--ink);font:400 31px/66px var(--stencil);text-align:left;padding-left:58px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
 .big::before{content:"";position:absolute;left:0;top:0;bottom:0;width:38px;background:repeating-linear-gradient(-45deg,var(--ink) 0 9px,var(--hull) 9px 18px)}
-.big:hover{background:#ffcb45}.big:active{background:var(--cream)}.big:disabled{background:#8f8a73;cursor:default}
+.big:hover{background:#ffcb45}.big:active{background:var(--cream)}.big:disabled{background:#8f8a73;cursor:default}.big:disabled span{display:inline-block;animation:wait .8s ease-in-out infinite alternate}@keyframes wait{to{opacity:.4}}
 .big em{position:absolute;right:24px;top:0;font-family:"Saira Semi Condensed","Arial Narrow",sans-serif;font-size:18px;font-weight:700;font-style:normal}
 #how{list-style:none;margin-top:14px;font-size:16px;line-height:1.36;display:grid;gap:5px}
 #how b{font-weight:700;color:var(--hull)}
@@ -176,7 +176,7 @@ body.touch .k{display:none}body:not(.touch) .t{display:none}
     <div id="know" hidden><p id="best"></p><button id="help" type="button" aria-expanded="false" aria-controls="how">How to play</button></div>
   </div>
 </main>
-<script>/* if you have flown before, the instructions start folded away */ try { if (JSON.parse(localStorage.getItem('ringfall') || '{}').best) { document.getElementById('how').hidden = true; document.getElementById('know').hidden = false; } } catch { /* storage is off */ }</script>
+<script>/* the right instructions from the start: for fingers or for a keyboard, and folded away if you have flown before */ if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'); try { if (JSON.parse(localStorage.getItem('ringfall') || '{}').best) { document.getElementById('how').hidden = true; document.getElementById('know').hidden = false; } } catch { /* storage is off */ }</script>
 
 <style>
 /* pause and game over */
@@ -213,6 +213,7 @@ body.touch .k{display:none}body:not(.touch) .t{display:none}
       <button class="row" type="button" role="switch" data-set="auto">Fire automatically<i></i></button>
       <button class="row" type="button" role="switch" data-set="invert">Invert up and down<i></i></button>
       <button id="buzzRow" class="row" type="button" role="switch" data-set="buzz" hidden>Vibration<i></i></button>
+      <button id="filmRow" class="row" type="button" role="switch" data-set="film" hidden>Cinematic effects<i></i></button>
     </div>
     <button id="restart" class="plain" type="button"></button>
   </div>
