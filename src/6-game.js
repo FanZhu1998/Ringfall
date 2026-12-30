@@ -67,7 +67,7 @@ function step(dt) {
   P.spark -= dt; P.coil = Math.max(0, P.coil - dt * 5); for (const q of zaps) if ((q.t += dt) > q.max) q.dead = 1;
   if (flying && !G.warp) recharge(dt); stepLances(dt, flying); stepWings(dt, flying); stepMissiles(dt, world); stepNuke(dt, world);
   { const n = U.uNova.value; if (!blast) { n.w *= Math.exp(-dt * 9); n.z += world * dt; } }
-  tips.forEach((o, i) => { if (Math.abs(P.vx) > 11 || P.boost > .3 || P.spinT > 0 || G.rush > .1) { const [x, y] = aboard(i ? -2.72 : 2.72, .55); puffAt(o, x, y, 1.8 + P.boost * 1.2, dt); } }); stepSmoke(dt, world);
+  tips.forEach((o, i) => { if ((Math.abs(P.vx) > 11 || P.spinT > 0) && P.boost < .3 || G.rush > .1) { const [x, y] = aboard(i ? -2.72 : 2.72, .55); puffAt(o, x, y, 1.8 + P.boost * 1.2, dt); } }); stepSmoke(dt, world);
   stepShots(dt); stepRocks(dt, flying); stepGates(dt, flying); stepDrops(dt, flying);
   for (const f of foes) { if (f.dead) continue; if (!foeStep(f, dt, world)) f.dead = 1; else if (flying && P.iron > 0 && touches(f, P.ram > .4 ? 1.5 : 0)) { if (f.type === 'pod') wreck(f); else if (P.ram > .4) smash(f); else if (KIN[f.type].heavy) repel(f.x); else { repel(f.x); wreck(f); } } else if (flying && touches(f)) { if (f.type === 'pod' || P.boost > .6 && f.type !== 'mine' && !KIN[f.type].heavy) wreck(f); else { hurt(f.x, f.type); if (!KIN[f.type].heavy) wreck(f, true); } } }
   stepWard(dt, flying); stepBolts(dt, flying); stepFx(dt, world);
@@ -199,19 +199,20 @@ function resume() { audio.wake(); G.mode = 'fly'; document.body.classList.add('f
 function sheet(title, { score, note, button, stats, options }) {
   $('sheetTitle').textContent = title; $('final').hidden = score === undefined; const t = score?.toLocaleString() ?? '', em = [...t].reduce((n, c) => n + (/\d/.test(c) ? .65 : .34), .1); $('final').textContent = t; $('final').style.setProperty('--em', em.toFixed(2)); // long scores shrink to fit the card
   $('note').hidden = !note; $('note').textContent = note || ''; $('stats').hidden = !stats; $('stats').replaceChildren(...(stats || []).flatMap(([k, v, less]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; if (less) a.className = b.className = 'less'; return [a, b]; }));
-  $(options ? 'restart' : 'again').before($('pick')); label('again', button, !options); showPick(); $('options').hidden = $('restart').hidden = !options; $('sheet').hidden = false; $('again').focus({ preventScroll: true }); showSettings();
+  $(options ? 'restart' : 'again').before($('pick')); label('again', button, !options && G.pick); showPick(); $('options').hidden = $('restart').hidden = !options; $('sheet').hidden = false; $('again').focus({ preventScroll: true }); showSettings();
 }
-const label = (id, text, sector) => { const [a, b] = $(id).children; a.textContent = text; b.textContent = sector ? `Sector ${G.pick}` : ''; };
+const label = (id, text, sector) => { const [a, b] = $(id).children, i = document.createElement('i'); a.textContent = text; i.textContent = 'Sector'; b.replaceChildren(...(sector ? [i, ` ${sector}`] : [])); };
+const paint = (e, m) => { for (const [k, v] of Object.entries({ z: m.zenith, m: m.mid, h: m.haze, a: m.ringA, b: m.ringB, p: m.p0, q: m.p1, r: m.p2, n: m.star ? CREAM : INK })) e.style.setProperty(`--${k}`, v); }; // a sector's colours, for the page to paint with
 /* the shelf: ten sectors, each painted with its own sky. It sits on the title, and moves to the pause and game over sheets */
 for (let n = 1; n <= PICKS; n++) {
   const m = moodOf(n), b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.className = n % 2 ? '' : 'boss'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `Sector ${n}, ${m.name}${n % 2 ? '' : ', ends with the Harvester'}`);
-  for (const [k, v] of Object.entries({ z: m.zenith, m: m.mid, h: m.haze, a: m.ringA, b: m.ringB, p: m.p0, q: m.p1, r: m.p2, n: m.star ? CREAM : INK })) b.style.setProperty(`--${k}`, v); $('shelf').append(b);
+  paint(b, m); $('shelf').append(b);
   b.addEventListener('click', () => choose(n)); // keyboards and screen readers; fingers and mice are handled below, so that they can slide
 }
 function showPick() {
   const m = moodOf(G.pick); [...$('shelf').children].forEach((b, i) => { const on = i + 1 === G.pick; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
   const [name, end] = $('where').children; name.textContent = m.name; end.textContent = G.pick % 2 ? '' : 'Harvester at the end'; $('restart').textContent = `Start over in sector ${G.pick}`;
-  if (G.mode === 'title') { if (!$('launch').disabled) label('launch', kept ? 'Resume' : 'Launch', true); } else if (G.mode === 'over') label('again', 'Fly again', true);
+  paint($('launch'), m); if (G.mode === 'title') { if (!$('launch').disabled) label('launch', kept ? 'Resume' : 'Launch', kept ? kept.sector : G.pick); } else if (G.mode === 'over') label('again', 'Fly again', G.pick);
 }
 function choose(n) {
   if ((n = clamp(n, 1, PICKS)) === G.pick || G.mode === 'fly' || G.mode === 'dead') return; const held = $('shelf').contains(document.activeElement);
@@ -271,7 +272,7 @@ function tagNext() {
 }
 
 /* ----- drawing: copy the state into the herds, place the camera ----- */
-const herds = [...rockHerds, ...gateHerds, ...ghostHerds, ...Object.values(foeHerds), ...Object.values(dropHerds), ...missileHerds, wingmen, plumes, scrapHerd, flames, ribbons, streaks, shades, hoops, flares, glows, beams, bars];
+const herds = [...rockHerds, ...gateHerds, ...ghostHerds, ...Object.values(foeHerds), ...Object.values(dropHerds), ...missileHerds, wingmen, scrapHerd, flames, ribbons, streaks, shades, hoops, flares, glows, beams, bars];
 const glow = (x, y, z, size, kind, c, a) => glows.put(x, y, z, size, kind, c[0], c[1], c[2], a);
 const streak = (x, y, z, tx, ty, tz, c, a, fat, core) => streaks.put(x, y, z, tx, ty, tz, c[0], c[1], c[2], a, fat, core);
 const tone3 = [1, 1, 1], look = new V3, eye = new V3(0, 3, 14), rig = new V3, aimAt = new V3, way = new V3, side = new V3, above = new V3;
@@ -286,10 +287,11 @@ function drawZap(q) {
     if (!q.off && i === 4) streak(x + jag(s, i + 40) * amp * 1.5, y + jag(s, i + 60) * amp * 1.5, z, -jag(s, i + 40) * amp * 1.5, -jag(s, i + 60) * amp * 1.5, 0, RGB.volt, k * .8, fat * .8, .8); px = x; py = y; pz = z;
   }
 }
+const onWing = (s, x, y, z) => { const m = ship.wings[s > 0 ? 0 : 1]; look.set(x * s, y, z).sub(m.position).applyMatrix4(m.matrixWorld); }; // a spot on an outer wing, wherever that is swept to
 /* the ship's three engines */
-const burn = (push, hot) => NOZZLES.forEach(([x, y, z, size], i) => { look.set(x, y, z + .1).applyMatrix4(ship.matrixWorld); glow(look.x, look.y, look.z, (.95 + push * 1.1) * size, 0, hot, .16 + push * .12); plumes.put(ship.matrixWorld, x, y, z - (size < 1 ? .24 : .66), .33 * size * (1 + push * .22) / (size < 1 ? .9 : 1), (1.75 + push * 3.6) * (.45 + .55 * size), Math.min(1, push), i, size < 1 ? .25 : .8, 4.5 + push * 2.5); });
+const burn = push => NOZZLES.forEach(([x, y, z, size], i) => { const idle = 1 - Math.min(1, push * 2.5); if (idle > 0) { look.set(x, y, z + .1).applyMatrix4(ship.matrixWorld); glow(look.x, look.y, look.z, .95 * size, 0, RGB.gold, .16 * idle); } jets.put(i, ship.matrixWorld, x, y, z + .06, (size < 1 ? .13 : .25) * (1 + push * .16), (2.1 + Math.min(push, 1.5) * 12.4) * (size < 1 ? .5 : 1) * (1 + jets.kick * .22 + P.ram * .15), push, (.96 + .04 * Math.sin(G.time * 71 + i * 2)) * (1 + jets.kick * .5 + P.ram * .25) * (size < 1 ? 1 + .6 * idle : 1)); });
 function draw(dt) {
-  const t = G.time;
+  const t = G.time; jets.tick(t, P.boost, P.boosting);
   G.view += ((G.mode === 'title' ? 0 : 1) - G.view) * Math.min(1, dt * 2.6); if (G.view > .985) G.view = 1;
   for (const o of rocks) { if (o.z < -400) continue; const big = o.r / Math.max(1, 12 - o.z); rockHerds[big > .045 ? 0 : big > .013 ? 1 : 2].put(o.x, o.y, o.z, o.r * smooth(-400, -330, o.z), o.rx, o.ry, 0, rockTint(o), o.herd * 4 + Math.min(1, o.flash)); }
   let next = null; for (const g of gates) if (!g.done && g.z < -2 && (!next || g.z > next.z)) next = g;
@@ -303,7 +305,7 @@ function draw(dt) {
   for (const b of shots) { const k = BOLTS[b.look], l = k.len, w = b.thin ? .6 : 1; streak(b.x, b.y, b.z, -b.vx * l, -b.vy * l, -b.vz * l, k.c, 1, k.fat * w, 1); if (k.glow) glow(b.x - b.vx * l * .3, b.y - b.vy * l * .3, b.z - b.vz * l * .3, k.glow * w, 0, k.c, .5); }
   if (P.beam > 0) { const p = P.beam * (.9 + .1 * Math.sin(t * 90)), hot = P.over > 0 ? RGB.gold : RGB.plasma; burning().forEach((l, i, all) => { const w = all.length > 2 ? i < 2 ? .88 : .6 : 1; beams.put(l.x, l.y, l.z, l.ex, l.ey, l.ez, ...hot, p * (i < 2 ? 1 : .85), (.62 + .012 * past('guns')) * w * p, 1); glow(l.x, l.y, l.z, 1.2 * p * w, 0, hot, .6 * p); glow(l.x, l.y, l.z, 1.5 * p * w, 2, hot, .4 * p); }); } S.lances(G.mode === 'fly' ? P.beam : 0);
   for (const q of zaps) drawZap(q);
-  for (const w of wings) { wingmen.put(w.x, w.y, w.z, 1.02, clamp(w.vy * .03, -.4, .4), clamp(-w.vx * .02, -.4, .4), w.roll, null, 0); dummy.position.set(w.x, w.y, w.z); dummy.rotation.set(clamp(w.vy * .03, -.4, .4), clamp(-w.vx * .02, -.4, .4), w.roll); dummy.scale.setScalar(1.02); dummy.updateMatrix(); plumes.put(dummy.matrix, 0, .02, .7, .15 * (1 + P.boost * .3), 1.35 + P.boost * 1.9, .55 + .45 * P.boost, w.x, .32, 5); glow(w.x, w.y, w.z + 1.15, .6 + P.boost * .5, 0, RGB.mint, .22); }
+  for (const w of wings) { wingmen.put(w.x, w.y, w.z, 1.02, clamp(w.vy * .03, -.4, .4), clamp(-w.vx * .02, -.4, .4), w.roll, null, 0); dummy.position.set(w.x, w.y, w.z); dummy.rotation.set(clamp(w.vy * .03, -.4, .4), clamp(-w.vx * .02, -.4, .4), w.roll); dummy.scale.setScalar(1.02); dummy.updateMatrix(); jets.put(3 + wings.indexOf(w), dummy.matrix, 0, .02, 1.0, .115 * (1 + P.boost * .2), 1.2 + P.boost * 4.4, .55 + .45 * P.boost); }
   for (const b of bolts) { const p = .85 + .15 * Math.sin(b.t * 50); shades.put(b.x, b.y, b.z, [2.5, 2, 3.4][b.look] * Math.min(1, b.t * 6) + Math.max(0, -b.z - 30) * .02);
     if (b.look === 1) { streak(b.x, b.y, b.z, -b.vx * .035, -b.vy * .035, -2.6, RGB.coral, 1, .2 * p, 1); glow(b.x, b.y, b.z, 1.5 * p, 0, RGB.coral, .9); }
     else if (b.look === 2) { const s = Math.min(1, b.t * 5); glow(b.x, b.y, b.z, 3.2 * p * s, 0, RGB.red, 1); glow(b.x, b.y, b.z + .1, 1.15 * s, 0, RGB.cream, 1); glow(b.x, b.y, b.z, (1.5 + .2 * Math.sin(b.t * 24)) * s, 1.3, RGB.coral, .9); }
@@ -323,15 +325,15 @@ function draw(dt) {
     const pose = 1 - smooth(0, 1, G.view), push = P.boost + (G.rush || 0) * 1.5; ship.position.set(P.x, P.y, 0); ship.rotation.set(P.pitch - .15 + pose * .13, P.yaw + pose * .1, P.roll + P.spin + pose * (Math.sin(t * .43) * .22 - .3), 'YXZ');
     ship.flex(t, push, P.vy, P.kick, Math.floor(P.ammo) + P.pending, P.nuke >= 1); ship.updateMatrixWorld();
     ship.body.material.uniforms.uFlash.value = P.safe > 1.42 && G.mode === 'fly' ? .55 : P.fit * P.fit * .5 + (P.over > 0 ? .1 + .1 * Math.sin(t * 22) : 0); if (P.fit || ship.fitted) { ship.fitted = P.fit; const s = 1 + P.fit * .9; ship.kit.forEach((l, i) => l.forEach(m => m.scale.setScalar(i === P.guns ? s : 1))); }
-    if (P.coil > .02) for (const s of [-1, 1]) { look.set(2.725 * s, .5, 1.6).applyMatrix4(ship.matrixWorld); glow(look.x, look.y, look.z, 1 + P.coil * .6, 2, RGB.volt, P.coil * .7); }
-    if (P.over > 0) { glow(P.x, P.y, .5, 5.5 + Math.sin(t * 16) * .5, 0, RGB.gold, .4 * Math.min(1, P.over)); glow(P.x, P.y, 0, 2.6 + (t * 2.2 % 1) * 1.8, 1, RGB.gold, (1 - t * 2.2 % 1) * .3); }
-    const hot = mix3(RGB.gold, RGB.mint, Math.min(1, push)); burn(push, hot);
-    if (t % 1.4 < .09) for (const s of [-1, 1]) { look.set(2.6 * s, .62, 1.9).applyMatrix4(ship.matrixWorld); glow(look.x, look.y, look.z, .75, 2, s > 0 ? RGB.coral : RGB.mint, 1); }
+    if (P.coil > .02) for (const s of [-1, 1]) { onWing(s, 2.725, .5, 1.6); glow(look.x, look.y, look.z, 1 + P.coil * .6, 2, RGB.volt, P.coil * .7); }
+    const bare = Math.max(0, 1 - push * 2.5); /* no halo of any kind round the ship while it boosts: there's no air to glow */ if (P.over > 0 && bare) { glow(P.x, P.y, .5, 5.5 + Math.sin(t * 16) * .5, 0, RGB.gold, .4 * bare * Math.min(1, P.over)); glow(P.x, P.y, 0, 2.6 + (t * 2.2 % 1) * 1.8, 1, RGB.gold, (1 - t * 2.2 % 1) * .3 * bare); }
+    burn(push);
+    if (t % 1.4 < .09) for (const s of [-1, 1]) { onWing(s, 2.6, .62, 1.9); glow(look.x, look.y, look.z, .75, 2, s > 0 ? RGB.coral : RGB.mint, 1); }
     { // chrome: runs over the hull as it comes on, and blinks for the last two seconds
       const m = ship.body.material.uniforms.uIron, on = P.iron > 2 ? 1 : P.iron > 0 && Math.sin((2 - P.iron) * TAU * 2.4) > -.35 ? 1 : 0; m.value = on ? Math.min(1, m.value + dt * 1.9) : 0; if (P.iron > 0 && P.iron < 2 && on) m.value = 1;
-      if (P.iron > 0) glow(P.x, P.y, .8, 4.6, 0, prism(t), .3 * Math.min(1, P.iron)); ship.ram.material.uniforms.uOn.value = P.ram * (.9 + .1 * Math.sin(t * 60)); ship.ram.visible = P.ram > .02; if (P.ram > .3) { look.set(0, -.1, -5.2).applyMatrix4(ship.matrixWorld); glow(look.x, look.y, look.z, 2.6 * P.ram, 2, RGB.cream, P.ram); }
+      if (P.iron > 0 && bare) glow(P.x, P.y, .8, 4.6, 0, prism(t), .3 * bare * Math.min(1, P.iron));
     }
-    const u = ship.bubble.material.uniforms; u.uWarm.value += ((P.iron > 0 ? 1 : 0) - u.uWarm.value) * Math.min(1, dt * 12); u.uSince.value += dt; u.uOn.value += ((P.safe > 0 && G.mode === 'fly' || P.aura > 0 ? 1 : 0) - u.uOn.value) * Math.min(1, dt * 7); ship.bubble.visible = u.uOn.value > .02;
+    const u = ship.bubble.material.uniforms; u.uWarm.value += ((P.iron > 0 ? bare : 0) - u.uWarm.value) * Math.min(1, dt * 12); u.uSince.value += dt; u.uOn.value += ((P.safe > 0 && G.mode === 'fly' || P.aura > 0 ? P.iron > 0 ? lerp(.3, 1, bare) : 1 : 0) - u.uOn.value) * Math.min(1, dt * 7); ship.bubble.visible = u.uOn.value > .02;
     if (P.spinT > 0) glow(P.x, P.y, 0, 3.6, 1, RGB.mint, P.spinT * 1.4);
   }
   sight.forEach((m, k) => { const L = G.lock, z = k ? (L ? Math.max(L.z, -120) : -95) : -40, f = L ? z / L.z : 0; aimAt.set(L ? lerp(P.x, L.x, k ? 1 : f) : P.x, L ? lerp(P.y, L.y, k ? 1 : f) : P.y, z); if (dt) { m.position.x += (aimAt.x - m.position.x) * Math.min(1, dt * 22); m.position.y += (aimAt.y - m.position.y) * Math.min(1, dt * 22); m.position.z += (z - m.position.z) * Math.min(1, dt * 16); } const u = m.material.uniforms; m.scale.setScalar(k ? .55 + -m.position.z * .017 : 1.3); u.uLock.value = k && L ? 1 : 0; u.uCol.value.set(k && L ? CORAL : CREAM); const show = G.mode === 'fly' && !G.warp ? k ? .95 : .55 : 0; u.uShow.value += (show - u.uShow.value) * Math.min(1, dt * 8); m.visible = u.uShow.value > .02; });
@@ -345,7 +347,7 @@ function draw(dt) {
     if (z > 130) { m.visible = false; sceneryAt = null; }
   }
   jump.visible = !!G.jumpAt && !G.warp; if (jump.visible) { jump.position.set(0, (view.top + view.bottom) / 2, G.travel - G.jumpAt); jump.rotation.z = t * .12; const k = nebula.moods.indexOf(G.sector % MOODS.length); jump.film.uniforms.uNext.value = k >= 0 && k !== nebula.front ? k : -1; }
-  for (const h of herds) h.flush();
+  for (const h of herds) h.flush(); jets.flush(P.boost + (G.rush || 0));
   // the brightest things around throw their light on the ice, the mist and everything near them
   for (const p of lights) if (!p.kind && p.size > 1.6) { const k = p.life / p.max; shine(p.x, p.y, p.z, 5 + p.size * 1.5, p.c, k * k * Math.min(2.6, p.size * .34)); }
   if (P.beam > .05 && burning().length) { const l = burning()[0]; shine(P.x, P.y, l.z, 11, P.over > 0 ? RGB.gold : RGB.plasma, .95 * P.beam * (.9 + .1 * Math.sin(t * 90)), l.ex - P.x, l.ey - P.y, l.ez - l.z); }
@@ -353,8 +355,8 @@ function draw(dt) {
   for (const b of bolts) shine(b.x, b.y, b.z, b.look === 2 ? 11 : 7, b.look === 1 ? RGB.coral : RGB.red, b.look === 2 ? 1.5 : .8);
   for (const d of drops) shine(d.x, d.y, d.z, 9, lightOf(d.kind, d.t), .7);
   for (const m of missiles) if (!m.small) shine(m.x, m.y, m.z, 7, FUMES[m.look], .7);
-  if (ship.visible) shine(P.x, P.y, 3, 7, P.boost > .4 ? RGB.mint : RGB.gold, .2 + P.boost * .8);
-  U.uStretch.value = Math.min(46, .12 + G.speed * .018 + P.boost * 2.4 + (G.rush || 0) * 40); film.drive = Math.min(9, (G.speed + (G.rush || 0) * 300) * (.0055 + .0195 * Math.min(1, P.boost + (G.rush || 0)))); U.uBlur.value = Math.min(6, .35 + film.drive * .6); // how far everything slides by while the shutter is open. It stays open longer when you boost
+  if (ship.visible) { const k = Math.min(1, P.boost * 2.5); shine(P.x, P.y, 3, 7, k > 0 ? mix3(RGB.gold, RGB.jet, k) : RGB.gold, .2 + P.boost * .8, 0, 0, P.boost * 4); }
+  U.uStretch.value = Math.min(46, .12 + G.speed * .018 + P.boost * 4.6 + (G.rush || 0) * 40); film.drive = Math.min(9, (G.speed + (G.rush || 0) * 300) * (.0055 + Math.max(.043 * P.boost, .0195 * Math.min(1, P.boost + (G.rush || 0))))); U.uBlur.value = Math.min(6, .35 + film.drive * .6); // how far everything slides by while the shutter is open. It stays open longer when you boost
 
   // camera: behind and above in flight, swinging round the ship on the title
   const k = smooth(0, 1, G.view), tall = view.w < 8, sh = G.shake * G.shake * .55;
@@ -470,9 +472,9 @@ let kept = null;
 /* draw one of everything, out of sight, so no shader has to be compiled mid-flight */
 function warm() {
   for (const paint of unpainted) paint(); unpainted.length = 0;
-  for (const h of [...rockHerds, ...gateHerds, ...ghostHerds, ...Object.values(foeHerds), ...Object.values(dropHerds), ...missileHerds, wingmen, scrapHerd]) { h.put(0, -600, -50, .01); h.flush(); } flames.put(0, -600, -50, .1, .5, .5, 1, 1, 1, 1, 1); flames.flush(); hoops.put(0, -600, -50, 0, 0, 0, 1, .1, .1, 1, 0, 1, 1, 1); hoops.flush(); flares.put(0, -600, -50, .1, 0, 1, 1, 1, 1); flares.flush(); plumes.put(scene.matrixWorld, 0, -600, -50, .01, .01, 0, 0, 0); plumes.flush(); ribbons.put([[0, -600, -50, 0], [0, -600, -51, 0]], .1, .1, 1, 1, RGB.cream, RGB.cream); ribbons.flush();
+  for (const h of [...rockHerds, ...gateHerds, ...ghostHerds, ...Object.values(foeHerds), ...Object.values(dropHerds), ...missileHerds, wingmen, scrapHerd]) { h.put(0, -600, -50, .01); h.flush(); } flames.put(0, -600, -50, .1, .5, .5, 1, 1, 1, 1, 1); flames.flush(); hoops.put(0, -600, -50, 0, 0, 0, 1, .1, .1, 1, 0, 1, 1, 1); hoops.flush(); flares.put(0, -600, -50, .1, 0, 1, 1, 1, 1); flares.flush(); jets.tick(0, 0); jets.put(0, scene.matrixWorld, 0, -600, -50, .1, 1, 0); jets.flush(0); ribbons.put([[0, -600, -50, 0], [0, -600, -51, 0]], .1, .1, 1, 1, RGB.cream, RGB.cream); ribbons.flush();
   streaks.put(0, -600, -50, 0, 0, 1, 1, 1, 1, 1, .1, 1); glows.put(0, -600, -50, .1, 0, 1, 1, 1, 1); shades.put(0, -600, -50, .1); beams.put(0, -600, -50, 0, -600, -60, 1, 1, 1, 1, .1, 1); bars.put(0, -600, -50, .1, 1, 1); for (const q of [streaks, glows, shades, beams, bars]) q.flush();
-  for (const m of [hulk, moonlet, jump, nova, boss, ...sight]) { m.visible = true; m.position.y = -600; } ship.bubble.visible = ship.ram.visible = true; ship.body.material.uniforms.uIron.value = 1; nova.march.draw(nova.film); for (const on of [true, false]) { lens.on = on; film.shoot(); } nova.rest(); hulk.visible = moonlet.visible = false;
+  for (const m of [hulk, moonlet, jump, nova, boss, ...sight]) { m.visible = true; m.position.y = -600; } ship.bubble.visible = true; ship.body.material.uniforms.uIron.value = 1; nova.march.draw(nova.film); for (const on of [true, false]) { lens.on = on; film.shoot(); } nova.rest(); hulk.visible = moonlet.visible = false;
 }
 function resize() {
   G.still = false; const was = view.w; view.course = SHOW.course = 0; view.dpr = maxDpr(); frame(); fresh(600); const k = view.w / was; if (Math.abs(k - 1) > .02) for (const l of [rocks, gates, foes, drops]) for (const o of l) o.x *= k;
@@ -546,14 +548,14 @@ try { const saved = JSON.parse(localStorage.getItem('ringfall') || '{}'); Object
 if (G.best) $('best').textContent = `Your best: ${G.best.toLocaleString()}`; $('how').hidden = !!G.best; $('know').hidden = !G.best;
 film.level = bestFilm(); film.scale = .85; try { const p = JSON.parse(localStorage.getItem('ringfall-pace') || '{}'); if (p.at === paceKey()) { film.level = clamp(p.level | 0, 0, bestFilm()); film.scale = clamp(p.scale * 1.04 || 1, leastScale(), 1); pace.half = !!p.half; pace.low = !!p.low; } } catch { /* storage is off */ } view.dpr = maxDpr(); $('filmRow').hidden = !HDR; frame(); setMood(moodOf(G.pick), moodOf(G.pick), 0); skyFor(G.pick, true); openSector(1); G.sector = G.pick; tone(); showSettings(); showPick();
 for (let i = 0; i < 90; i++) step(1 / 30); // open mid-flight, not on an empty sky
-const hot = window.claude?.hot, boot = d => { if (d?.sector && G.mode === 'title') { G.pick = Math.min(PICKS, d.sector); G.sector = G.pick; G.sky = moodOf(G.pick); G.skyT = 1; skyFor(G.pick); tone(); kept = d; showPick(); $('launch').children[1].textContent = `Sector ${d.sector}`; } };
+const hot = window.claude?.hot, boot = d => { if (d?.sector && G.mode === 'title') { G.pick = Math.min(PICKS, d.sector); G.sector = G.pick; G.sky = moodOf(G.pick); G.skyT = 1; skyFor(G.pick); tone(); kept = d; showPick(); } };
 hot?.snapshot?.(() => G.mode === 'fly' || G.mode === 'paused' ? { sector: G.sector, score: Math.round(G.score), shield: P.shield, guns: P.guns, racks: P.racks, spare: P.spare, wings: wings.length, arc: P.arc, ward: P.ward } : {});
-window.ringfall = { G, P, In, view, settings, film, look: { gl, scene, cam, U, M, MOODS, STOCKS, SUNS, fresh, richer, wingmen, plumes, burn, rockHerds, wedge, surfaces: { iceTex, plateTex, grainTex, }, pass, rings, nebula, NEBULAE, nova, lens, sky, belt, swarm, plain, ship, moonlet, setMood, watch, drew, pace }, audio, tick, step, draw, launch, go, choose, kit, path, hold: false, debug: { chores,  herds: { foe: foeHerds, gate: gateHerds, jump, hulk, boss }, burst, RGB, lights: () => lights, booms: () => booms, fx: dt => { stepFx(dt, 0); stepSmoke(dt, 0); for (const l of [sparks, shards, chunks, lights, smoke]) keep(l, alive); }, hurt, pause, salvo, dropNuke, roll, shock, chain, collect, luck, suit, might, WARD, ARC, GUNNERY, RACKS, zaps: () => zaps, shoot: (x, y, z, look = 0) => bolts.push({ x, y, z, vx: 0, vy: 0, vz: shotSpeed(look), t: 0, look, from: 'gunner', r: [.75, .6, 1.1][look] }), missiles: () => missiles, blast: () => blast, foes: () => foes, bolts: () => bolts, rocks: () => rocks, gates: () => gates, drops: () => drops, wings: () => wings, foe, pods, stingers, bastions, lancers, layers, hives, harvester, met, hit: hitFoe, arms: showArms, wing: addWing, clear: clearCourse, rock: rockAt, drop: (kind, x, y, z) => drops.push({ s: G.travel - z, x, y, z, kind, t: 0 }) } }; // for tinkering in the console
+window.ringfall = { G, P, In, view, settings, film, look: { gl, scene, cam, U, M, MOODS, STOCKS, SUNS, fresh, richer, wingmen, jets, burn, rockHerds, wedge, surfaces: { iceTex, plateTex, grainTex, }, pass, rings, nebula, NEBULAE, nova, lens, sky, belt, swarm, plain, ship, moonlet, setMood, watch, drew, pace }, audio, tick, step, draw, launch, go, choose, kit, path, hold: false, debug: { chores,  herds: { foe: foeHerds, gate: gateHerds, jump, hulk, boss }, burst, RGB, lights: () => lights, booms: () => booms, fx: dt => { stepFx(dt, 0); stepSmoke(dt, 0); for (const l of [sparks, shards, chunks, lights, smoke]) keep(l, alive); }, hurt, pause, salvo, dropNuke, roll, shock, chain, collect, luck, suit, might, WARD, ARC, GUNNERY, RACKS, zaps: () => zaps, shoot: (x, y, z, look = 0) => bolts.push({ x, y, z, vx: 0, vy: 0, vz: shotSpeed(look), t: 0, look, from: 'gunner', r: [.75, .6, 1.1][look] }), missiles: () => missiles, blast: () => blast, foes: () => foes, bolts: () => bolts, rocks: () => rocks, gates: () => gates, drops: () => drops, wings: () => wings, foe, pods, stingers, bastions, lancers, layers, hives, harvester, met, hit: hitFoe, arms: showArms, wing: addWing, clear: clearCourse, rock: rockAt, drop: (kind, x, y, z) => drops.push({ s: G.travel - z, x, y, z, kind, t: 0 }) } }; // for tinkering in the console
 /* ask for all the shaders at once, so the graphics chip can build them side by side. Meanwhile the page stays awake: only when they're
    all there do we draw, and the picture fades in */
 gl.compile(scene, cam); audio.prepare();
 (function begin(n) {
   if (n < 900 && !gl.info.programs.every(p => p.isReady())) return setTimeout(begin, 16, n + 1);
-  warm(); draw(0); document.body.classList.add('drawn'); $('launch').disabled = false; label('launch', 'Launch', true);
+  warm(); draw(0); document.body.classList.add('drawn'); $('launch').disabled = false; label('launch', 'Launch', G.pick);
   if (hot?.ready) hot.ready(boot); else boot(hot?.data); fresh(1200); requestAnimationFrame(loop);
 })(0);

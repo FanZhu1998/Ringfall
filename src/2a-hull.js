@@ -72,7 +72,7 @@ const HULL_F = `
   void main(){
     mat3 M=mat3(vX,vY,vZ); vec3 o=normalize(vP), e=normalize(vE), b=vC, p=cameraPosition-vE; float metal=vM.x, rough=vM.y, brush=vM.z, soot=vM.w, d=vK.x, g=vK.y, open_=vK.w, close=1.-smoothstep(24.,60.,d*min(uTile*1.39,1.));
     if(g>.63){ // a lamp is only bright: none of what follows would show on it
-      g=mix(min(g,.8),g,smoothstep(2.,9.,d)); vec3 hot=mix(b,vec3(.62,1.,.97)*max(b.r,max(b.g,b.b)),soot*uPush*.85), c=mix(hot*g*(1.+soot*uPush*.9),vec3(1.15,1.1,1.),vK.z); float fog=smoothstep(uFog.x,uFog.y,d); c=mix(c,haze*.62+sunCol*pow(max(dot(-e,sun),0.),24.)*.3,fog*.35);
+      g=mix(min(g,.8),g,smoothstep(2.,9.,d)); vec3 hot=mix(b,mix(vec3(.20,.44,1.),vec3(.80,.92,1.),smoothstep(.8,2.4,g))*max(b.r,max(b.g,b.b)),soot*uPush*.85), c=mix(hot*g*(1.+soot*uPush*.3),vec3(1.15,1.1,1.),vK.z); float fog=smoothstep(uFog.x,uFog.y,d); c=mix(c,haze*.62+sunCol*pow(max(dot(-e,sun),0.),24.)*.3,fog*.35);
       vec3 far_=uNova.xyz-p; c=mix(c,vec3(.020,.026,.045)+vec3(.58,.78,1.)*pow(1.-max(dot(normalize(mat3(vX,vY,vZ)*o),e),.03),3.)*(.35+max(dot(normalize(mat3(vX,vY,vZ)*o),normalize(far_)),0.)),uFlare*(1.-.55*fog)); gl_FragColor=DONE(c); return; }
     if(vT.x>-.5){ vec4 t=texture2D(uTags,vT); b=mix(b,t.rgb,t.a*.92); } // stencils
     /* where a surface turns sharply there's an edge, and edges are where paint wears off first */
@@ -106,7 +106,7 @@ const HULL_F = `
     if(uIron>0.){ // invincible: chrome runs from the nose to the tail, and mirrors the sky with a slow drift of colour
       float front=uIron*8.-4.6-p.z, on=smoothstep(0.,.6,front), edge=pow(1.-nv,2.5); vec3 R=reflect(-e,n), m=sqrt(around(R,.02)); float grey=dot(m,vec3(.3,.5,.2)); m=mix(vec3(grey),m,.55)*vec3(1.04,1.,.93); m=smoothstep(.12,1.05,m)*.98*(.35+.65*open_)+edge*.24+(.03+.12*edge)*cos(6.2832*(dot(n,vec3(.35,.6,.2))*1.3+uTime*.3+vec3(0.,.33,.67)))+sunCol*(pow(max(dot(R,lamp),0.),40.)*.9+pow(max(dot(R,sun),0.),90.)*1.4);
       c=mix(c,m,on*.95*step(g,.05))+vec3(1.,.93,.75)*1.4*exp(-front*front*9.)*step(uIron,.995); }
-    if(g>0.){ vec3 hot=mix(b,vec3(.62,1.,.97)*max(b.r,max(b.g,b.b)),soot*uPush*.85); c=mix(c,hot*g*(1.+soot*uPush*.9),min(g*1.6,1.)); } // lamps, and the engines' insides (those have soot): far brighter than white, and bluer when you push them
+    if(g>0.){ vec3 hot=mix(b,mix(vec3(.20,.44,1.),vec3(.80,.92,1.),smoothstep(.8,2.4,g))*max(b.r,max(b.g,b.b)),soot*uPush*.85); c=mix(c,hot*g*(1.+soot*uPush*.3),min(g*1.6,1.)); } // lamps, and the engines' insides (those have soot): far brighter than white, and bluer when you push them
     c=mix(c,vec3(1.15,1.1,1.),vK.z);
     c=mix(c,haze*.62+sunCol*pow(max(dot(-e,sun),0.),24.)*.3,smoothstep(uFog.x,uFog.y,d)*(1.-.65*min(g,1.))); // lamps shine through it
     c=mix(c,vec3(.020,.026,.045)+vec3(.58,.78,1.)*pow(1.-nv,3.)*(.35+max(dot(n,to/gap),0.)),uFlare*(1.-.55*smoothstep(uFog.x,uFog.y*1.1,d)));
@@ -453,13 +453,6 @@ const blued = (z0, z1) => (x, y, z) => { const t = clamp((z - z0) / (z1 - z0), 0
       float a=(rimv*.42+edge*(.13+wave*1.1)+wave*.28+hot*.8)*uOn; vec3 c=mix(mix(vec3(.40,.95,.88),vec3(1.,.80,.42),uWarm),vec3(1.,.97,.86),clamp(wave+hot,0.,1.));
       gl_FragColor=vec4(c*a*(1.+wave*.7+hot*.6),a*.35); }`, { uHit: { value: new V3(0, 0, -1) }, uSince: { value: 9 }, uOn: { value: 0 }, uWarm: { value: 0 } }, { ...PREMUL, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   ship.bubble.scale.set(3.3, 1.7, 3.9); ship.bubble.position.z = -.4; ship.bubble.renderOrder = 7; ship.bubble.frustumCulled = false; ship.add(ship.bubble);
-  /* the bow wave when you charge while invincible: a hood of hot light streaming back from the nose */
-  const hood = new THREE.LatheGeometry(Array.from({ length: 15 }, (_, i) => new THREE.Vector2(4.3 * Math.sqrt(i / 14), -5.8 + 7.2 * i / 14)), 48).rotateX(Math.PI / 2);
-  ship.ram = new THREE.Mesh(hood, shader(`varying vec2 vQ; varying vec3 vN,vE; void main(){ vQ=uv; vec4 w=modelMatrix*vec4(position,1.); vN=mat3(modelMatrix)*normal; vE=cameraPosition-w.xyz; gl_Position=projectionMatrix*course(viewMatrix*w); }`, `
-    varying vec2 vQ; varying vec3 vN,vE; uniform sampler2D uGrain; uniform float uOn;
-    void main(){ float e=1.-abs(dot(normalize(vN),normalize(vE))), u=vQ.y, s=texture2D(uGrain,vec2(vQ.x*5.,u*.07-uTime*.55)).r*.65+texture2D(uGrain,vec2(vQ.x*12.,u*.14-uTime*1.2)).r*.5;
-      float a=min(1.,(pow(e,2.)*2.3+.05)*smoothstep(1.,.6,u)*smoothstep(.34,.74,s+.22*(1.-u)))*uOn; vec3 c=mix(vec3(1.,.98,.90),mix(vec3(1.,.70,.26),vec3(1.,.90,.70),.5+.5*sin(uTime*5.+vQ.x*18.85)),smoothstep(.05,.6,u)); gl_FragColor=vec4(c*a*(1.+a*.7),a*.62); }`, { uGrain: { value: grainTex }, uOn: { value: 0 } }, { ...PREMUL, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-  ship.ram.renderOrder = 8; ship.ram.frustumCulled = false; ship.ram.visible = false; ship.add(ship.ram);
   ship.scale.setScalar(.94); scene.add(ship);
 }
 /* put every moving part where it belongs. push is boost, kick counts down after each gun fires */
@@ -474,19 +467,6 @@ ship.flex = (t, push, lift_, kick, missiles, bomb) => {
 
 /* ----- the same metalwork in numbers: missiles in flight, wingmen, and the star that turns you to chrome ----- */
 const herdMetal = metalwork({ uTile: { value: 1.5 } }), missileHerds = MISSILES.map((g, i) => new Herd(g.clone(), herdMetal, i ? 60 : 24));
-/* engine fire: a cloud of glowing gas, followed along the line of sight, so it has depth from every side, straight down the nozzle included. Bright cells sit in it where the gas overshoots and is squeezed together again */
-const plumes = (() => {
-  const max = 14, g = new THREE.CylinderGeometry(1, 1, 1, 12, 1).rotateX(-Math.PI / 2).translate(0, 0, .5), fire = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), m4 = new THREE.Matrix4; g.setAttribute('iFire', fire);
-  const m = new THREE.InstancedMesh(g, shader(`attribute vec4 iFire; flat varying vec3 vEye,vBig; flat varying vec4 vF; varying vec3 vP; void main(){ mat4 m=modelMatrix*instanceMatrix; vEye=(inverse(m)*vec4(cameraPosition,1.)).xyz; vBig=vec3(length(m[0].xyz),length(m[1].xyz),length(m[2].xyz)); vP=position; vF=iFire; gl_Position=projectionMatrix*course(viewMatrix*m*vec4(position,1.)); }`, `
-    flat varying vec3 vEye,vBig; flat varying vec4 vF; varying vec3 vP; uniform sampler2D uGrain; // vF: how hard it burns, a number of its own, where the nozzle ends, how many bright cells
-    void main(){ vec3 o=vEye, d=vP-o; float A=dot(d.xy,d.xy), B=dot(o.xy,d.xy), C=dot(o.xy,o.xy)-1., out_=(-B+sqrt(max(B*B-A*C,0.)))/max(A,1e-6), end=d.z>0.?(1.-o.z)/d.z:-o.z/min(d.z,-1e-6), t0=1., t1=max(min(out_,end),1.), dt=(t1-t0)/12., near=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))), step_=dt*length(d*vBig); vec3 c=vec3(0.); float left=1., push=vF.x, tm=uTime+vF.y*7., see=o.z>vF.z?smoothstep(.80,.68,length(o.xy+d.xy*(vF.z-o.z)/min(d.z,-1e-5))):0.; // the walls of the nozzle hide what's inside it, unless you look in through its mouth
-      vec3 hot=mix(vec3(1.,.74,.40),vec3(.46,.84,1.),push), cool=mix(vec3(1.,.27,.06),vec3(.10,.50,1.),push); float beat=.90+.06*sin(tm*83.)+.04*sin(tm*131.);
-      for(int i=0;i<12;i++){ vec3 p=o+d*(t0+dt*(float(i)+near)); float s=clamp(p.z,0.,1.), r2=dot(p.xy,p.xy), cell=.5+.5*cos(s*vF.w*6.2832), R=mix(.50,.80,smoothstep(0.,.16,s))*(1.-s*.62), Rc=R*(.26+.22*cell)*(1.-s*.35), core=exp(-r2/(Rc*Rc))*(exp(-s*3.4)*(.55+1.9*cell*cell*smoothstep(0.,.08,s))+2.6*exp(-s*26.)), veil=exp(-r2/(R*R*.42))*(1.-s)*(1.-s)*(.75+.25*cell);
-        float in_=p.z<vF.z?see:1., a=core*8.*in_, b=veil*.55*in_, k=(a+b)*step_, pass_=exp(-k); c+=left*(hot*a*3.1+cool*b*2.6)*step_*(k>.001?(1.-pass_)/k:1.); left*=pass_; } // front to back, so what's in front partly hides what's behind
-      float stir=texture2D(uGrain,vec2(atan(vP.x,vP.y)*.32,vP.z*.5-tm*2.6)).r; c*=beat*(.72+.56*stir); if(c.r+c.g+c.b<.004) discard; gl_FragColor=vec4(c,(1.-left)*.8); }`, { uGrain: { value: grainTex } }, { ...PREMUL, transparent: true, depthWrite: false }), max);
-  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.renderOrder = 5; m.count = 0; scene.add(m); const at = new THREE.Matrix4;
-  return { m, n: 0, put(world, x, y, z, wide, long, push, seed, mouth, cells = 5) { if (this.n >= max) return; m4.makeScale(wide, wide, long).setPosition(x, y, z); m.setMatrixAt(this.n, at.multiplyMatrices(world, m4)); fire.setXYZW(this.n++, push, seed, mouth / long, cells); }, flush() { m.count = this.n; m.visible = this.n > 0; this.n = 0; m.instanceMatrix.needsUpdate = fire.needsUpdate = true; } };
-})();
 /* the escorts: a pilotless cousin of the ship, with a sensor where the cockpit would be */
 const droneGeo = (() => {
   const f = new Forge, B = skin([[-1.34, [0, .002], [.01, 0], [.024, -.012], [.012, -.025], [0, -.026]], [-1.02, [0, .052], [.045, .047], [.112, -.005], [.06, -.06], [0, -.062]], [-.55, [0, .12], [.075, .112], [.188, 0], [.11, -.095], [0, -.1]], [-.1, [0, .168], [.09, .158], [.232, .01], [.14, -.105], [0, -.11]], [.4, [0, .162], [.09, .152], [.215, .02], [.14, -.095], [0, -.1]], [.74, [0, .138], [.075, .13], [.165, .03], [.11, -.07], [0, -.075]]]);

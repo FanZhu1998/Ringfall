@@ -11,7 +11,7 @@ const P = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, roll: 0, pitch: 0, yaw: 0, s
 let rocks = [], gates = [], foes = [], drops = [], shots = [], bolts = [], cues = [], later = [], sceneryAt = null;
 let sparks = [], shards = [], chunks = [], lights = [], smoke = [], missiles = [], wings = [], zaps = [], blast = null;
 const hex = c => { tint.set(c); return [tint.r, tint.g, tint.b]; };
-const RGB = { gold: hex('#ffb52e'), coral: hex('#ff4a24'), red: hex('#ff2744'), cream: hex('#fff2d8'), mint: hex('#7ff0dc'), ice: hex('#dff3ee'), smoke: hex('#f3e4cf'), plasma: hex('#3fe6d8'), rust: hex('#d97a24'), volt: hex('#a390ff'), ward: hex('#8fd6ff') };
+const RGB = { gold: hex('#ffb52e'), coral: hex('#ff4a24'), red: hex('#ff2744'), cream: hex('#fff2d8'), mint: hex('#7ff0dc'), ice: hex('#dff3ee'), smoke: hex('#f3e4cf'), plasma: hex('#3fe6d8'), rust: hex('#d97a24'), volt: hex('#a390ff'), ward: hex('#8fd6ff'), jet: hex('#5a9cff') };
 for (const p of Object.values(pickups)) p.light = hex(p[1]);
 const prism = t => [0, .33, .67].map(k => .76 + .24 * Math.cos(TAU * (t * .4 + k))), lightOf = (kind, t) => kind === 'iron' ? prism(t) : pickups[kind].light; // pastel, turning slowly through the colours
 

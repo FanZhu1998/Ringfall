@@ -4,12 +4,12 @@
 
 A 3D spaceship shooter that runs in the browser, on phones and desktops. You fly low over the rings of a giant planet, under a dark nebula: thread the gates of light, dodge the ice, and fight whatever comes for you.
 
-![The ship firing its beams low over the rings under a magenta nebula, with an enemy going up in flames ahead](docs/hero.jpg)
+![The ship at full boost on long jets of blue plasma under a red nebula, a wingman beside it and enemies going up in flames ahead](docs/hero.jpg)
 
 <p>
   <img src="docs/title.jpg" width="19%" alt="The title screen, with ten sectors to start from">
   <img src="docs/night.jpg" width="19%" alt="An explosion throwing out its shock rings on the night side of the planet">
-  <img src="docs/gate.jpg" width="19%" alt="Lining up with a gate of light under a red nebula">
+  <img src="docs/gate.jpg" width="19%" alt="Boosting through a gate of light under a blue nebula">
   <img src="docs/nuke.jpg" width="19%" alt="What a nuke leaves behind: a cloud of glowing threads round a blue core">
   <img src="docs/boss.jpg" width="19%" alt="The Harvester, the boss, with a furnace behind its grinder">
 </p>
@@ -47,6 +47,7 @@ M turns the sound off and on. F goes full screen.
 - **A fight that adapts:** it eases off when your shield is low.
 - **Music that follows the action**, stepping up and down with the fight, and a separate track for the boss.
 - **A dark, cinematic look:** volumetric nebulae in five color moods, thousands of tumbling rocks over fine bands of ice, sunbeams, worn metal that mirrors the sky, glow and motion blur. You can switch the cinematic effects off in the pause menu.
+- **A boost you can feel:** the engines throw out long jets of blue plasma that bend as you steer and wind around each other as you roll, while the world smears past.
 - **Explosions in layers:** a double flash, shock rings that bend the view, fire that burns away, sparks and scrap. The nuke goes off in open space, so there's no mushroom cloud, but a flash, a shell of radiation and a glowing cloud of gas.
 - **Keeps up with your device:** the picture's sharpness follows what your phone or computer can draw, to keep the motion smooth.
 
@@ -63,6 +64,7 @@ M turns the sound off and on. F goes full screen.
 | `2n-nebula.js` | The skies: volumetric nebulae, painted a small piece at a time while you fly |
 | `2r-rocks.js` | The asteroids, and the thousands of pieces that float in the rings |
 | `2a-hull.js` | The ship and its wingmen, the modeling tools, and the metal and paint everything is made of |
+| `2p-plasma.js` | The engines' fire: jets of plasma made of up to two thousand instanced streaks |
 | `2b-blast.js`, `2e-fire.js` | The nuke, and all other explosions |
 | `2c-foes.js` | The enemies, the boss, the gates, the supply pods and the old freighter |
 | `2d-film.js` | How the scene becomes a picture: glow, sunbeams, motion blur, colors and the quality levels |
